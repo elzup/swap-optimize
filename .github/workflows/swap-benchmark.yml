@@ -1,0 +1,229 @@
+name: Swap Size Benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  benchmark-swap-2g:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show initial system info
+        run: |
+          echo "=== Initial Memory Info ==="
+          free -h
+          swapon --show
+          cat /proc/sys/vm/swappiness
+
+      - name: Configure swap 2G
+        run: |
+          sudo swapoff -a
+          sudo rm -f /swapfile /mnt/swapfile
+          sudo fallocate -l 2G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          sudo sysctl vm.swappiness=10
+          echo "=== After 2G Swap Setup ==="
+          free -h
+          swapon --show
+
+      - name: Run memory pressure + benchmark in Docker
+        run: |
+          # Create benchmark script
+          cat > /tmp/benchmark.py << 'PYEOF'
+          import time
+          import sys
+
+          print("=== Starting Memory Allocation ===", flush=True)
+          start_alloc = time.time()
+          # Allocate 2.5GB to cause memory pressure
+          a = bytearray(2500 * 1024 * 1024)
+          alloc_time = time.time() - start_alloc
+          print(f"Allocation time: {alloc_time:.2f}s", flush=True)
+
+          print("=== Starting Benchmark ===", flush=True)
+          start_bench = time.time()
+          s = 0
+          for i in range(40_000_000):
+              s += i
+          bench_time = time.time() - start_bench
+          print(f"Benchmark result: {s}", flush=True)
+          print(f"Benchmark time: {bench_time:.2f}s", flush=True)
+
+          # Touch allocated memory to ensure it's still there
+          print("=== Touching Memory ===", flush=True)
+          start_touch = time.time()
+          for i in range(0, len(a), 4096):
+              a[i] = i % 256
+          touch_time = time.time() - start_touch
+          print(f"Memory touch time: {touch_time:.2f}s", flush=True)
+
+          print(f"\n=== RESULTS (SWAP 2G) ===")
+          print(f"ALLOC_TIME={alloc_time:.2f}")
+          print(f"BENCH_TIME={bench_time:.2f}")
+          print(f"TOUCH_TIME={touch_time:.2f}")
+          PYEOF
+
+          # Run in Docker with memory limit
+          docker run --rm \
+            --memory=3g \
+            --memory-swap=3g \
+            -v /tmp/benchmark.py:/benchmark.py:ro \
+            python:3.11-slim \
+            python /benchmark.py
+
+      - name: Show swap usage after benchmark
+        run: |
+          echo "=== Final Memory Info ==="
+          free -h
+          vmstat 1 3
+
+  benchmark-swap-4g:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show initial system info
+        run: |
+          echo "=== Initial Memory Info ==="
+          free -h
+          swapon --show
+          cat /proc/sys/vm/swappiness
+
+      - name: Configure swap 4G
+        run: |
+          sudo swapoff -a
+          sudo rm -f /swapfile /mnt/swapfile
+          sudo fallocate -l 4G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          sudo sysctl vm.swappiness=10
+          echo "=== After 4G Swap Setup ==="
+          free -h
+          swapon --show
+
+      - name: Run memory pressure + benchmark in Docker
+        run: |
+          # Create benchmark script
+          cat > /tmp/benchmark.py << 'PYEOF'
+          import time
+          import sys
+
+          print("=== Starting Memory Allocation ===", flush=True)
+          start_alloc = time.time()
+          # Allocate 2.5GB to cause memory pressure
+          a = bytearray(2500 * 1024 * 1024)
+          alloc_time = time.time() - start_alloc
+          print(f"Allocation time: {alloc_time:.2f}s", flush=True)
+
+          print("=== Starting Benchmark ===", flush=True)
+          start_bench = time.time()
+          s = 0
+          for i in range(40_000_000):
+              s += i
+          bench_time = time.time() - start_bench
+          print(f"Benchmark result: {s}", flush=True)
+          print(f"Benchmark time: {bench_time:.2f}s", flush=True)
+
+          # Touch allocated memory to ensure it's still there
+          print("=== Touching Memory ===", flush=True)
+          start_touch = time.time()
+          for i in range(0, len(a), 4096):
+              a[i] = i % 256
+          touch_time = time.time() - start_touch
+          print(f"Memory touch time: {touch_time:.2f}s", flush=True)
+
+          print(f"\n=== RESULTS (SWAP 4G) ===")
+          print(f"ALLOC_TIME={alloc_time:.2f}")
+          print(f"BENCH_TIME={bench_time:.2f}")
+          print(f"TOUCH_TIME={touch_time:.2f}")
+          PYEOF
+
+          # Run in Docker with memory limit
+          docker run --rm \
+            --memory=3g \
+            --memory-swap=3g \
+            -v /tmp/benchmark.py:/benchmark.py:ro \
+            python:3.11-slim \
+            python /benchmark.py
+
+      - name: Show swap usage after benchmark
+        run: |
+          echo "=== Final Memory Info ==="
+          free -h
+          vmstat 1 3
+
+  benchmark-swap-1g:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show initial system info
+        run: |
+          echo "=== Initial Memory Info ==="
+          free -h
+          swapon --show
+          cat /proc/sys/vm/swappiness
+
+      - name: Configure swap 1G
+        run: |
+          sudo swapoff -a
+          sudo rm -f /swapfile /mnt/swapfile
+          sudo fallocate -l 1G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          sudo sysctl vm.swappiness=10
+          echo "=== After 1G Swap Setup ==="
+          free -h
+          swapon --show
+
+      - name: Run memory pressure + benchmark in Docker
+        run: |
+          # Create benchmark script
+          cat > /tmp/benchmark.py << 'PYEOF'
+          import time
+          import sys
+
+          print("=== Starting Memory Allocation ===", flush=True)
+          start_alloc = time.time()
+          # Allocate 2.5GB to cause memory pressure
+          a = bytearray(2500 * 1024 * 1024)
+          alloc_time = time.time() - start_alloc
+          print(f"Allocation time: {alloc_time:.2f}s", flush=True)
+
+          print("=== Starting Benchmark ===", flush=True)
+          start_bench = time.time()
+          s = 0
+          for i in range(40_000_000):
+              s += i
+          bench_time = time.time() - start_bench
+          print(f"Benchmark result: {s}", flush=True)
+          print(f"Benchmark time: {bench_time:.2f}s", flush=True)
+
+          # Touch allocated memory to ensure it's still there
+          print("=== Touching Memory ===", flush=True)
+          start_touch = time.time()
+          for i in range(0, len(a), 4096):
+              a[i] = i % 256
+          touch_time = time.time() - start_touch
+          print(f"Memory touch time: {touch_time:.2f}s", flush=True)
+
+          print(f"\n=== RESULTS (SWAP 1G) ===")
+          print(f"ALLOC_TIME={alloc_time:.2f}")
+          print(f"BENCH_TIME={bench_time:.2f}")
+          print(f"TOUCH_TIME={touch_time:.2f}")
+          PYEOF
+
+          # Run in Docker with memory limit
+          docker run --rm \
+            --memory=3g \
+            --memory-swap=3g \
+            -v /tmp/benchmark.py:/benchmark.py:ro \
+            python:3.11-slim \
+            python /benchmark.py
+
+      - name: Show swap usage after benchmark
+        run: |
+          echo "=== Final Memory Info ==="
+          free -h
+          vmstat 1 3
