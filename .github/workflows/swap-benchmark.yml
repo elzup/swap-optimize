@@ -75,9 +75,10 @@ jobs:
 
       - name: Run benchmark with memory limit (cgroup)
         run: |
-          echo "=== Running benchmark with 3GB memory limit ==="
+          echo "=== Running benchmark with 2GB memory limit (forces swap) ==="
           # Use systemd-run to limit memory via cgroup
-          sudo systemd-run --scope -p MemoryMax=3G -p MemorySwapMax=infinity \
+          # 2GB limit + 2.8GB allocation = ~800MB must go to swap
+          sudo systemd-run --scope -p MemoryMax=2G -p MemorySwapMax=infinity \
             env SWAP_LABEL=2G MEM_SIZE_MB=2800 python3 /tmp/benchmark.py
 
       - name: Show swap usage after benchmark
@@ -153,8 +154,8 @@ jobs:
 
       - name: Run benchmark with memory limit (cgroup)
         run: |
-          echo "=== Running benchmark with 3GB memory limit ==="
-          sudo systemd-run --scope -p MemoryMax=3G -p MemorySwapMax=infinity \
+          echo "=== Running benchmark with 2GB memory limit (forces swap) ==="
+          sudo systemd-run --scope -p MemoryMax=2G -p MemorySwapMax=infinity \
             env SWAP_LABEL=4G MEM_SIZE_MB=2800 python3 /tmp/benchmark.py
 
       - name: Show swap usage after benchmark
@@ -230,9 +231,10 @@ jobs:
 
       - name: Run benchmark with memory limit (cgroup)
         run: |
-          echo "=== Running benchmark with 3GB memory limit ==="
-          # Note: With 1G swap and 2.8GB allocation in 3GB limit, this may OOM
-          sudo systemd-run --scope -p MemoryMax=3G -p MemorySwapMax=infinity \
+          echo "=== Running benchmark with 2GB memory limit (forces swap) ==="
+          # Note: With 1G swap and 2.8GB allocation in 2GB limit, needs 800MB swap but only 1G available
+          # This may OOM if swap is insufficient
+          sudo systemd-run --scope -p MemoryMax=2G -p MemorySwapMax=infinity \
             env SWAP_LABEL=1G MEM_SIZE_MB=2800 python3 /tmp/benchmark.py || echo "Process may have been OOM killed"
 
       - name: Show swap usage after benchmark

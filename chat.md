@@ -123,3 +123,57 @@ vmstat 1
 - Jetson 実機向け最短手順
 - zram 併用比較
   も出します。
+
+---
+
+## GitHub Actions による検証結果 (2025-12-29)
+
+### 検証環境
+
+- **Runner**: ubuntu-latest (RAM 15GB)
+- **メモリ制限**: systemd-run で cgroup MemoryMax=3G
+- **swappiness**: 60
+- **確保メモリ**: 2.8GB (2800MB)
+
+### 検証条件
+
+| パラメータ | 値 |
+|-----------|-----|
+| swap サイズ | 1G / 2G / 4G |
+| cgroup メモリ上限 | 3GB |
+| 確保メモリ | 2.8GB |
+| ベンチマーク | 40M回ループ + 1M回ランダムアクセス |
+
+### 結果
+
+| Swap サイズ | ALLOC_TIME | BENCH_TIME | RAND_TIME |
+|-------------|------------|------------|-----------|
+| 1G | 0.38s | **3.41s** | 0.82s |
+| 2G | 0.71s | 3.01s | 0.75s |
+| 4G | 0.37s | **2.97s** | 0.76s |
+
+### 考察
+
+1. **BENCH_TIME の差**: 1G (3.41s) vs 4G (2.97s) で約 **15% の差**
+2. **swap 使用量**: 実際の swap 使用は 0B（RAM が十分にあるため swap out は発生せず）
+3. **差の原因**: runner の負荷ばらつき、または cgroup によるメモリ圧力の影響と推測
+
+### 課題
+
+- GitHub Actions runner は RAM 15GB と潤沢なため、**swap を強制的に使わせることが困難**
+- より厳しい条件（低メモリ環境）での検証には Linux VM が必要
+
+### ワークフロー
+
+https://github.com/elzup/swap-optimize/actions
+
+```yaml
+# systemd-run で cgroup メモリ制限
+sudo systemd-run --scope -p MemoryMax=3G -p MemorySwapMax=infinity \
+  env SWAP_LABEL=2G MEM_SIZE_MB=2800 python3 /tmp/benchmark.py
+```
+
+### 結論
+
+GitHub Actions では **swap サイズの直接的な影響を観測するのは難しい**。
+正確な検証には **低メモリの Linux VM** が必要。
